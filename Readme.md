@@ -1,18 +1,19 @@
 # LangChain + Groq: Generative AI from start to finish
 
-This small JavaScript project sends a prompt to a Groq-hosted language model through LangChain and prints the model's reply in the terminal. It is a minimal end-to-end example of a generative AI request: configuration → prompt → model API → response.
+This small JavaScript project reads prompts from the terminal with Node.js `readline`, sends them to a Groq-hosted language model through LangChain, and prints the reply as it streams in. It is a minimal end-to-end example of a generative AI request: configuration → terminal input → model API → streamed response.
 
 ## What happens when you run it
 
 1. `dotenv` loads environment variables from a local `.env` file.
-2. `ChatGroq` is configured with the model name and the Groq API key.
-3. LangChain sends the prompt (`hey how are you`) to Groq.
-4. The model's response is returned as an AI message, and its text is printed to the console.
+2. Node.js `readline/promises` asks for a prompt in the terminal.
+3. `ChatGroq` sends the prompt to Groq using the selected model and API key.
+4. LangChain streams response chunks, and the app writes each text chunk under an `AI:` label.
+5. Enter `exit` to stop the prompt loop and close the readline interface.
 
 The flow is:
 
 ```text
-index.js → LangChain ChatGroq → Groq API/model → AI message → terminal
+terminal input → readline → LangChain ChatGroq → Groq API/model → text chunks → terminal
 ```
 
 ## Requirements
@@ -44,11 +45,11 @@ index.js → LangChain ChatGroq → Groq API/model → AI message → terminal
 	node index.js
 	```
 
-The response will appear in the terminal. Its wording will vary between requests.
+Enter a prompt at `You:`. The response appears incrementally at `AI:`. Type `exit` when you are done.
 
 ## Project files
 
-- `index.js` — loads environment configuration, creates the chat model, submits a prompt, and logs the response.
+- `index.js` — loads environment configuration, reads prompts with readline, streams model output, and supports exiting with `exit`.
 - `package.json` — declares this as an ES module project and lists `@langchain/groq`, `@langchain/core`, and `dotenv` as dependencies.
 - `.env` — local secret configuration; create this yourself and do not commit it.
 
@@ -62,8 +63,15 @@ The response will appear in the terminal. Its wording will vary between requests
 
 `new ChatGroq({ ... })` creates a LangChain chat-model client. The current example selects `openai/gpt-oss-120b` and passes the key from `process.env.GROQ_API_KEY`. The model identifier must be supported by Groq and enabled for your account; update it if Groq changes availability or naming.
 
-### Send a prompt and read the answer
+### Read prompts and stream the answer
 
-`await llm.invoke("hey how are you")` sends one user prompt and waits for the response. LangChain returns an AI message object; `aiMessage.content` contains the generated content that this example prints.
+`readline.question()` waits for each terminal prompt. The app passes the entered text to `llm.stream()` and uses `for await...of` to receive response chunks as they arrive. Each text chunk is written immediately with `stdout.write()`, so the answer appears progressively instead of waiting for the complete response. A newline separates the completed answer from the next `You:` prompt. Empty prompts are ignored, and entering `exit` ends the loop.
+
+## Today’s practice
+
+- Added interactive terminal input using Node.js `readline/promises`.
+- Connected each entered prompt to the Groq chat model.
+- Printed streamed text chunks with a clear `You:` / `AI:` distinction and a newline after each answer.
+- Added an `exit` command and guaranteed readline is closed when the loop finishes.
 
 The project uses ES modules (`"type": "module"` in `package.json`) and top-level `await`, so the file can be run directly with Node.js.
